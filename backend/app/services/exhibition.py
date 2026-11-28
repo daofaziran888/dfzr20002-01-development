@@ -685,6 +685,8 @@ def cross_module_snapshot(booth_no: str) -> dict[str, Any]:
 
 def quota_summary() -> dict[str, Any]:
     """全场面积配额与功率配额的综合结论。"""
+    from app.services import swap
+
     venues = store.rows("venue")
     booths = store.rows("booth")
     quota_results: list[dict[str, Any]] = []
@@ -712,15 +714,22 @@ def quota_summary() -> dict[str, Any]:
     schedule_conflicts = detect_schedule_conflicts()
     dag_cycle = detect_cycle(store.rows("construction"))
 
+    # 换位预留口径：按签字齐全的当次生效测绘和既有展位占用计算可换入余量。
+    swap_availability = swap.swap_view()["items"]
+    swap_over_confirmed = any(item.get("over_confirmed") for item in swap_availability)
+
     return {
         "area_quotas": quota_results,
         "power_quotas": booth_power_results,
         "schedule_conflicts": schedule_conflicts,
         "schedule_conflict_count": len(schedule_conflicts),
+        "swap_availability": swap_availability,
+        "swap_over_confirmed": swap_over_confirmed,
         "dag_cycle": dag_cycle,
         "dag_ok": dag_cycle is None,
         "overall_ok": all(q.get("ok", True) for q in quota_results)
                        and all(p.get("ok", True) for p in booth_power_results)
                        and len(schedule_conflicts) == 0
-                       and dag_cycle is None,
+                       and dag_cycle is None
+                       and not swap_over_confirmed,
     }

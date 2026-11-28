@@ -66,6 +66,8 @@ export interface QuotaSummary {
   power_quotas: PowerQuotaItem[]
   schedule_conflicts: ScheduleConflict[]
   schedule_conflict_count: number
+  swap_availability: Record<string, unknown>[]
+  swap_over_confirmed: boolean
   dag_cycle: string[] | null
   dag_ok: boolean
   overall_ok: boolean

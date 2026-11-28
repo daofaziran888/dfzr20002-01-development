@@ -20,6 +20,29 @@
       {{ summary?.overall_ok ? '全场正常' : '存在异常项' }}
     </div>
 
+    <!-- 换入余量（测绘口径） -->
+    <section class="dashboard-card">
+      <h4>可换入余量（测绘口径）</h4>
+      <div v-if="swapItems.length">
+        <article
+          v-for="item in swapItems"
+          :key="`${item.场馆名称}-${item.展期}`"
+          class="quota-item"
+          :class="item.available_for_swap !== null && item.available_for_swap > 0 ? 'quota-ok' : 'quota-warn'"
+        >
+          <strong>{{ item.场馆名称 }} · {{ item.展期 }}</strong>
+          <span v-if="item.effective_survey">
+            生效测绘 {{ item.effective_survey.测绘编号 }}（{{ item.effective_survey.版本 }}）
+            {{ item.survey_area }}㎡ | 既有占用 {{ item.existing_occupancy.total }}㎡
+            | 已确认换位 {{ item.confirmed_area }}㎡ | 可换入 {{ item.available_for_swap }}㎡
+          </span>
+          <span v-else class="text-danger">尚无签字齐全的生效测绘</span>
+          <RouterLink class="link" to="/swap">打开换位单</RouterLink>
+        </article>
+      </div>
+      <p v-else class="empty-state">暂无测绘口径数据</p>
+    </section>
+
     <!-- DAG 状态 -->
     <section class="dashboard-card">
       <h4>DAG 拓扑状态</h4>
@@ -104,21 +127,26 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { fetchQuotaSummary, fetchDAGStatus } from '@/api/exhibition-client'
+import { fetchAvailability } from '@/api/swap-client'
 import type { QuotaSummary, DAGStatus } from '@/data/exhibition-types'
+import type { CapacitySnapshot } from '@/data/swap-types'
 
 const summary = ref<QuotaSummary | null>(null)
 const dagStatus = ref<DAGStatus | null>(null)
+const swapItems = ref<CapacitySnapshot[]>([])
 const errorMessage = ref('')
 
 async function refresh() {
   errorMessage.value = ''
   try {
-    const [quota, dag] = await Promise.all([
+    const [quota, dag, availability] = await Promise.all([
       fetchQuotaSummary(),
       fetchDAGStatus(),
+      fetchAvailability(),
     ])
     summary.value = quota
     dagStatus.value = dag
+    swapItems.value = availability.items
   } catch (e) {
     errorMessage.value = e instanceof Error ? e.message : '看板数据加载失败'
   }

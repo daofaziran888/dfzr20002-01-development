@@ -20,28 +20,40 @@ from app.services.change_order import ChangeOrderService
 from app.services.schedule import ScheduleService
 from app.services.handover import HandoverService
 from app.services.incident import IncidentService
+from app.services.swap_reservation import SwapReservationService, VenueSurveyService
 
-SERVICES: dict[str, BaseModuleService] = {
-    "venue": VenueService(),
-    "booth": BoothService(),
-    "exhibitor": ExhibitorService(),
-    "design": DesignService(),
-    "material": MaterialService(),
-    "transport": TransportService(),
-    "construction": ConstructionService(),
-    "electrical": ElectricalService(),
-    "safety": SafetyService(),
-    "lighting": LightingService(),
-    "audio_visual": AudioVisualService(),
-    "furniture": FurnitureService(),
-    "signage": SignageService(),
-    "checklist": ChecklistService(),
-    "change_order": ChangeOrderService(),
-    "schedule": ScheduleService(),
-    "handover": HandoverService(),
-    "incident": IncidentService(),
+SERVICES: dict[str, type[BaseModuleService]] = {
+    "venue": VenueService,
+    "booth": BoothService,
+    "exhibitor": ExhibitorService,
+    "design": DesignService,
+    "material": MaterialService,
+    "transport": TransportService,
+    "construction": ConstructionService,
+    "electrical": ElectricalService,
+    "safety": SafetyService,
+    "lighting": LightingService,
+    "audio_visual": AudioVisualService,
+    "furniture": FurnitureService,
+    "signage": SignageService,
+    "checklist": ChecklistService,
+    "change_order": ChangeOrderService,
+    "schedule": ScheduleService,
+    "handover": HandoverService,
+    "incident": IncidentService,
+    "venue_survey": VenueSurveyService,
+    "swap_reservation": SwapReservationService,
 }
+
+_INSTANCES: dict[str, BaseModuleService] = {}
 
 
 def service_for(module: str) -> BaseModuleService | None:
-    return SERVICES.get(module)
+    service_cls = SERVICES.get(module)
+    if service_cls is None:
+        return None
+    service = _INSTANCES.get(module)
+    if service is None:
+        service = service_cls()
+        _INSTANCES[module] = service
+    return service
